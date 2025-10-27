@@ -1,6 +1,7 @@
 package com.Curso.JDBC.View;
 
 import java.sql.Connection;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import javafx.application.Application;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -24,6 +26,7 @@ import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
@@ -64,6 +67,7 @@ public class VisualizadorDB extends Application {
     quantidadeTextField = new TextField();
     precoTextField = new TextField();
     statusComboBox = new ComboBox<String>();
+    statusComboBox.setPromptText("Estoque...");
     statusComboBox.getItems().addAll("Estoque normal", "Estoque baixo");
 
     adicionarButton = new Button("Adicionar");
@@ -76,41 +80,77 @@ public class VisualizadorDB extends Application {
     atualizarButton.setDisable(true);
     excluirButton.setDisable(true);
 
+    buttonHbox = new HBox(8, adicionarButton, atualizarButton, excluirButton, limparButton, recarregarButton);
+    buttonHbox.setPadding(new Insets(8, 0, 0, 0));
+
     // configura icone para botao recarregar
     String refreshImgPath = "com/Curso/JDBC/View/resources/refresh-16.gif";
     Image refreshImg = new Image(refreshImgPath);
     ImageView refreshImgView = new ImageView();
     refreshImgView.setRotate(90); // deixa icone horizontal
     refreshImgView.setImage(refreshImg);
+
+    // Eu tava tentando deixar o botao do mesmo tamanho que os outro. Arruma a
+    // validacao agr
+    refreshImgView.setScaleX(1);
+    refreshImgView.setScaleY(1);
     recarregarButton.setGraphic(refreshImgView);
+    recarregarButton.setMinHeight(buttonHbox.getPrefHeight());
+    recarregarButton.setPrefHeight(buttonHbox.getPrefHeight());
 
-    buttonHbox = new HBox(8, adicionarButton, atualizarButton, excluirButton, limparButton, recarregarButton);
-
+    // Cria hashmap para iterar pelos campos de texto
     Map<String, Node> nodesMap = new HashMap<>();
     nodesMap.put("produto", produtoTextField);
     nodesMap.put("quantidade", quantidadeTextField);
     nodesMap.put("preco", precoTextField);
     nodesMap.put("status", statusComboBox);
 
+    // Possibiilita usar enter para selecionar a statusComboBox e seus elementos
+    statusComboBox.setOnKeyPressed(event -> {
+      if (event.getCode() == KeyCode.ENTER) {
+        if (!statusComboBox.isShowing()) {
+          statusComboBox.show();
+        } else {
+          String selected = statusComboBox.getEditor().getText();
+          for (String item : statusComboBox.getItems()) {
+            if (item.equals(selected)) {
+              statusComboBox.getSelectionModel().select(item);
+              break;
+            }
+          }
+        }
+        event.consume();
+      }
+    });
+
+    // Objeto validaCampos usado para validar campos e dar o feedback adequado
+    ValidaCampos v = new ValidaCampos(nodesMap);
+
+    // Seria usado para validar o campo cada vez que o usuario escreve
+    // List<TextField> fieldList = new ArrayList<>();
+    // fieldList.add(produtoTextField);
+    // fieldList.add(quantidadeTextField);
+    // fieldList.add(precoTextField);
+    // for (TextField field : fieldList) {
+    // field.setOnKeyPressed(e -> {
+    // v.validarCampoTexto(field);
+    // });
+    // }
+
     // Eventos para os botoes
     adicionarButton.setOnAction(e -> {
 
-      if (validaCampos(nodesMap)) {
+      if (v.validarCampos()) {
         String preco = precoTextField.getText().replace(",", ".");
         Produto produto = new Produto();
         produto.setNome(produtoTextField.getText());
         produto.setStatus(statusComboBox.getValue());
 
-        try {
-
-        } catch (NumberFormatException numEx) {
-
-        }
-
         if (produtoDAO.inserir(produto)) {
           String mensagem = produto.getNome() + " adicionado com sucesso";
-          Alert alert = new Alert(AlertType.INFORMATION, mensagem, ButtonType.OK);
-          alert.show();
+          System.out.println(mensagem);
+          // Alert alert = new Alert(AlertType.INFORMATION, mensagem, ButtonType.OK);
+          // alert.show();
           // atualiza tabela
           produtos.setAll(produtoDAO.obterTodosOsProdutos());
           limparCampos();
@@ -120,33 +160,34 @@ public class VisualizadorDB extends Application {
           alert.show();
         }
 
+        quantidadeTextField.getStyleClass().remove("invalid-field");
+
       } else {
         String mensagem = "Por favor preencha todos os campos";
-        Alert alert = new Alert(AlertType.ERROR, mensagem, ButtonType.CLOSE);
-        alert.show();
+        System.out.println(mensagem);
+        // Alert alert = new Alert(AlertType.ERROR, mensagem, ButtonType.CLOSE);
+        // alert.show();
       }
     });
 
     atualizarButton.setOnAction(e -> {
       Produto produtoSelecionado = tableView.getSelectionModel().getSelectedItem();
       if (produtoSelecionado != null) {
-        if (validaCampos(nodesMap))
+        if (v.validarCampos())
           produtoSelecionado.setNome(produtoTextField.getText());
         produtoSelecionado.setQuantidade(Integer.parseInt(quantidadeTextField.getText()));
         produtoSelecionado.setPreco(Double.parseDouble(precoTextField.getText()));
         produtoSelecionado.setStatus(statusComboBox.getValue());
         if (produtoDAO.atualizarProduto(produtoSelecionado)) {
           String mensagem = produtoSelecionado.getNome() + " atualizado com sucesso";
-          Alert alert = new Alert(AlertType.INFORMATION, mensagem, ButtonType.OK);
-          alert.show();
+          System.out.println(mensagem);
+          // Alert alert = new Alert(AlertType.INFORMATION, mensagem, ButtonType.OK);
+          // alert.show();
           // atualiza tabela
           produtos.setAll(produtoDAO.obterTodosOsProdutos());
           limparCampos();
         }
         limparCampos();
-      } else if (produtoSelecionado == null) {
-        Alert alert = new Alert(AlertType.ERROR, "Por favor selecione um produto primeiro", ButtonType.CLOSE);
-        alert.show();
       }
     });
 
@@ -160,10 +201,7 @@ public class VisualizadorDB extends Application {
         alert.showAndWait().ifPresent(a -> {
           String escolha = a.getText();
           if (escolha.equals("SIM")) {
-            String mensagemAposDeletar = produtoSelecionado.getNome() + " deletado com sucesso";
             produtoDAO.confirmarExcluirPorId(produtoSelecionado.getId(), escolha);
-            Alert produtoDeletadoAlert = new Alert(AlertType.INFORMATION, mensagemAposDeletar, ButtonType.OK);
-            produtoDeletadoAlert.show();
           } else if (escolha.equals("NÃO"))
             produtoDAO.confirmarExcluirPorId(produtoSelecionado.getId(), escolha);
         });
@@ -232,23 +270,29 @@ public class VisualizadorDB extends Application {
       System.out.printf("%nNew value is: %s%n", newValue);
     });
 
+    // Label testLabel = new Label("Este campo deve ser preenchido");
+    // pane.add(testLabel, 1, 1);
+    //
+    // pane.getChildren().remove(testLabel);
+
     // Labels
     pane.add(produtoLabel, 0, 0);
-    pane.add(quantidadeLabel, 0, 1);
-    pane.add(precoLabel, 0, 2);
-    pane.add(statusLabel, 0, 3);
+    pane.add(quantidadeLabel, 0, 2);
+    pane.add(precoLabel, 0, 4);
+    pane.add(statusLabel, 0, 6);
     // Botões
-    pane.add(buttonHbox, 0, 4);
+    pane.add(buttonHbox, 0, 8);
 
     // Tabela
-    pane.add(tableView, 0, 5);
+    pane.add(tableView, 0, 9);
 
     // Campos de texto
-    pane.add(produtoTextField, 1, 0);
-    pane.add(quantidadeTextField, 1, 1);
-    pane.add(precoTextField, 1, 2);
-    pane.add(statusComboBox, 1, 3);
+    pane.add(produtoTextField, 0, 1);
+    pane.add(quantidadeTextField, 0, 3);
+    pane.add(precoTextField, 0, 5);
+    pane.add(statusComboBox, 0, 7);
 
+    pane.setAlignment(Pos.CENTER);
     // Cria lista com textfields para validar input do usuario
     // List<Node> paneChildren = pane.getChildren();
     // for (int i = 0; i < paneChildren.size(); i++) {
@@ -257,88 +301,18 @@ public class VisualizadorDB extends Application {
     // textFieldList.add((TextField) paneChildren.get(i));
     // }
 
-    cena = new Scene(pane, 600, 300);
+    cena = new Scene(pane, 400, 300);
+    double tamanhoPalco = cena.widthProperty().doubleValue();
+    System.out.printf("Tamanho palco: %.2f%n", tamanhoPalco);
+    tableView.setPrefWidth(tamanhoPalco + 200);
+
+    // Configura css
+    String css = this.getClass().getResource("style.css").toExternalForm();
+    cena.getStylesheets().add(css);
+
     palco.setTitle("Visualizador DB");
     palco.setScene(cena);
     palco.show();
-  }
-
-  /**
-   * 
-   * @param nodesMap Um mapa com os nodes no pane
-   * @return Retorna true se input for valido (contém valores certos e não é
-   *         vazio)
-   */
-
-  // Usa hashmap para validar cada node, isso é bom porque posso adicionar mais
-  // nodes no futuro tendo apenas que atualizar o nodekeys e o hashmap (Se o node
-  // for textfield ou combobox)
-  private boolean validaCampos(Map<String, Node> nodesMap) {
-    String[] nodeKeys = { "produto", "quantidade", "preco", "status" };
-
-    // Percorre todos os nodes
-    for (String key : nodeKeys) {
-      Node node = nodesMap.get(key);
-
-      // Valida campos de texto
-      if (node instanceof TextField) {
-        TextField field = (TextField) node;
-        // Valida se todos os campos foram preenchidos
-        if (field.getText().isBlank())
-          return false;
-
-        // Checa se numeros são validos
-        if (key.equals("quantidade") || key.equals("preco"))
-          if (!isParsable(field.getText())) {
-            field.getStylesheets().add("invalid-field");
-          }
-      }
-
-      if (node instanceof ComboBox) {
-        @SuppressWarnings("unchecked")
-        ComboBox<String> box = (ComboBox<String>) node;
-        // Valida se status foi selecionado
-        if (box.getValue() == null)
-          return false;
-      }
-
-    }
-    return true;
-  }
-
-  // valida se string é número valido
-  private boolean isParsable(String str) {
-    if (str.isEmpty())
-      return false;
-
-    if (str.charAt(str.length() - 1) == '.')
-      return false;
-
-    if (str.charAt(0) == '-') {
-      if (str.length() == 1) {
-        return false;
-      }
-      return withDecimalsParsing(str, 1);
-    }
-    return withDecimalsParsing(str, 0);
-  }
-
-  private static boolean withDecimalsParsing(final String str, final int beginIdx) {
-    int decimalPoints = 0;
-    for (int i = beginIdx; i < str.length(); i++) {
-      final char ch = str.charAt(i);
-      final boolean isDecimalPoint = ch == '.';
-      if (isDecimalPoint) {
-        decimalPoints++;
-      }
-      if (decimalPoints > 1) {
-        return false;
-      }
-      if (!isDecimalPoint && !Character.isDigit(ch)) {
-        return false;
-      }
-    }
-    return true;
   }
 
   private void limparCampos() {

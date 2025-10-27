@@ -31,7 +31,7 @@ import javafx.stage.Stage;
 /**
  * VisualizadorDB
  */
-public class VisualizadorDB extends Application {
+public class ComHBoxes extends Application {
   private GridPane pane;
   private Scene cena;
   private Label produtoLabel, quantidadeLabel, precoLabel, statusLabel;

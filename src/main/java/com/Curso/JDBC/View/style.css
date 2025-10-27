@@ -1,3 +1,39 @@
+.root {
+  -fx-font-family: 'JetBrains Mono';
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+  -fx-background-color: lightblue;
+  -fx-background-size: stretch;
+  -fx-background-image: url("resources/feathersbackground.jpg")
+}
+
+.label {
+  -fx-text-fill: white;
+}
+
+.text-field {
+  -fx-border-radius: 4;
+}
+
+.table-view {
+  -fx-border-color: midnightblue;
+}
+
+
+.column-header {
+  -fx-background-color: midnightblue;
+  -fx-text-fill: black;
+}
+
+.valid-field {
+  -fx-border-color: green;
+}
+
 .invalid-field {
-  border-color: red;
+  -fx-border-color: red;
+}
+
+.combo-box .invalid-field {
+  -fx-border-color: red;
+  -fx-text-fill: red;
 }
